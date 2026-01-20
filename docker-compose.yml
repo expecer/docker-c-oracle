@@ -1,0 +1,35 @@
+services:
+  cpp-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cpp-dev-env
+    # 将您本地的项目目录挂载到容器的/app目录
+    # 这样您就可以在容器内访问和编译您的代码了
+    volumes:
+      - .:/app
+    # 为了让GDB可以正常调试，需要添加以下权限
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp=unconfined
+    # 依赖于oracle-db服务，确保数据库先启动
+    depends_on:
+      - oracle-db
+    # 让容器保持运行，以便您可以通过exec进入
+    command: sleep infinity
+
+  oracle-db:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: oracle-db
+    ports:
+      - "1521:1521"
+    environment:
+      # 重要：请将'your_strong_password'替换为您自己的强密码
+      - ORACLE_PASSWORD=123456
+    volumes:
+      # 数据持久化，防止数据库容器重启后数据丢失
+      - oracle-data:/opt/oracle/oradata
+
+volumes:
+  oracle-data:
